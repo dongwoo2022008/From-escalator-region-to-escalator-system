@@ -24,6 +24,7 @@ data/                     Small derived tables + data-availability note
 | **1B. Population denominators** | `code/build_pop_229.py` | `pop_229.csv` (single-age KOSIS population → 8 age bands) |
 | **1C. MDIS single-age panel** | `code/mdis_parse.py`, `code/agg.awk` | `mdis_age_panel.csv` (per-year in/out by single year of age) |
 | **2. Measurement (roles)** | `code/gmm_pipeline.py` | `memberships.csv`, `gmm_model.npz` (16-vector schedules → GMM role space, calibrated once) |
+| **2b. W-corrected scoring** | `code/membership_scoring_W.py` | `memberships_corrected.csv` (Eq. 3: posteriors under Σ_k + W, where W = diagonal within-region inter-annual variance; reproduces Appendix A5 statistics by assertion) |
 | **3. Longitudinal validation** | `code/cohort_validation.py`, `code/cohort_micro_boot.py` | diagonal-minus-placebo Δ(a,k) with cluster-bootstrap CIs |
 | **4. Reconfiguration inference** | `code/f4_permutation.py` | transition matrix, within-region permutation test, BH-FDR |
 
@@ -43,7 +44,7 @@ python code/gmm_pipeline.py --selftest
 python reproduce.py
 ```
 
-`reproduce.py` runs each stage in order and asserts the published headline figures (229 regions; 105/228 regions changed modal role; permutation p < 0.001; 11/19 FDR-significant transitions all descending; cohort Δ significantly negative at arrival ages 23–30).
+`reproduce.py` runs each stage in order and asserts the published headline figures (229 regions; 105/228 regions changed modal role; permutation p < 0.001; 11/19 FDR-significant transitions all descending; cohort Δ significantly negative at arrival ages 23–30). Stage 2b additionally asserts the membership-uncertainty statistics of Appendix A5 (mean maximum membership 0.76; 47% of regions ≥ 0.80; 51 boundary regions < 0.60).
 
 ---
 
