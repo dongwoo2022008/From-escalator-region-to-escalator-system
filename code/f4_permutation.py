@@ -5,27 +5,37 @@ Null hypothesis: no reconfiguration - shuffling the order of years within each
 region (destroying temporal structure) yields the same transitions.
 Observed statistics: (1) number of regions changing modal role; (2) per-type
 transition-cell counts; (3) directional deceleration (net movement into the
-low-mobility role group). Modal role (decision D8) = argmax of window-averaged
-corrected membership.
+low-mobility role group). Modal role = argmax of window-averaged corrected
+membership.
 
-Input: memberships.csv (panel_code, year, role0..roleK-1). The set of low-mobility
-roles is configured by column index in LOW_MOBILITY_IDX below (edit to match the
-named role ordering of your membership file).
+Input: memberships_corrected.csv (panel_code, year, role0..roleK-1), written by
+membership_scoring_W.py, and data/role_assignment_229.csv, which names the roles.
+Component columns are matched to role names through the period modal role of each
+region; the low-mobility group is supplier-return, gradual outflow and
+low-mobility anchor.
 """
-import csv, numpy as np
-from collections import defaultdict
+import csv, os, numpy as np
+from collections import defaultdict, Counter
 
 P=defaultdict(dict); hdr=None
-for r in csv.reader(open("memberships.csv",encoding="utf-8-sig")):
+for r in csv.reader(open("memberships_corrected.csv",encoding="utf-8-sig")):
     if hdr is None: hdr=r; ROLES=[h for h in r[2:]]; continue
     P[int(r[0])][int(r[1])]=np.array([float(x) for x in r[2:]])
 codes=sorted(P); K=len(ROLES)
 E=(2008,2011); L=(2022,2025)
 
-# Low-mobility role indices (supplier-return, gradual outflow, low-mobility anchor).
-# Set to match the column order of your membership file's named roles.
-LOW_MOBILITY_IDX=[i for i,r in enumerate(ROLES)
-                  if r in ("완만유출형","안정저이동형","공급·회귀형")]
+# Name the component columns from the published period assignment, then pick the
+# low-mobility group (supplier-return, gradual outflow, low-mobility anchor).
+RA=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","data","role_assignment_229.csv")
+named={int(r["panel_code"]):r["role"] for r in csv.DictReader(open(RA,encoding="utf-8-sig"))}
+votes=defaultdict(Counter)
+for c in codes:
+    votes[int(np.mean(list(P[c].values()),axis=0).argmax())][named[c]]+=1
+NAME={k:votes[k].most_common(1)[0][0] for k in range(K)}
+assert len(set(NAME.values()))==K, NAME
+ROLES=[NAME[k] for k in range(K)]
+LOW_MOBILITY_IDX=[k for k in range(K) if NAME[k] in ("Supplier-return","Gradual outflow","Low-mobility anchor")]
+assert len(LOW_MOBILITY_IDX)==3
 
 def modal(mem, years):
     ps=[mem[y] for y in years if y in mem]
@@ -72,3 +82,6 @@ for p,i,j in ps:
     mark="*" if (p,i,j) in sig else " "
     print(f" {mark} {ROLES[i]}->{ROLES[j]}: {T_obs[i,j]:3d} (null {cell_null[:,i,j].mean():5.1f}, p={p:.4f})")
 print(f"\nFDR 5% significant cells: {thr}/{m}")
+# published values (Table 3, absolute criterion; Figure 5)
+assert (n_trans_obs, T_obs.sum(), d_obs, thr, m) == (105, 228, 43, 11, 19), (n_trans_obs, T_obs.sum(), d_obs, thr, m)
+print("VERIFIED: 105/228 changed, net +43 into low-mobility roles, 11/19 FDR-significant transition types.")

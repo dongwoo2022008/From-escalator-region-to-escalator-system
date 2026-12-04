@@ -2,7 +2,7 @@
 # Usage: awk -f agg.awk -v out=mdis_age_YYYY.txt map.txt <mdis_year.csv>
 #   map.txt: comma-separated raw_code,panel_code (harmonisation map)
 # Emits lines: "I panel_age count" (inflow) and "O panel_age count" (outflow).
-# Drops Yeongi-gun (44730); excludes within-municipality moves (D1); caps age at 100.
+# Drops Yeongi-gun (44730); excludes within-municipality moves; caps age at 100.
 BEGIN{FS=","}
 NR==FNR{map[$1]=$2; next}
 {
