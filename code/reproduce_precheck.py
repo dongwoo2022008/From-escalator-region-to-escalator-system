@@ -48,7 +48,7 @@ def main(cache):
                                  self_loop="excluded" if drop else "included",
                                  inflow=aI, outflow=aO, mei=mei(aI, aO)))
         print(f"  {yr} ok", flush=True)
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "precheck_repro.csv")
+    out = "precheck_repro.csv"
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader(); w.writerows(rows)

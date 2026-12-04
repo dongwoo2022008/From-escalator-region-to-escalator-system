@@ -1,8 +1,8 @@
-"""Paper 3, Section 3.4 - W-corrected membership scoring (D8 convention).
+"""W-corrected membership scoring (equation 3 of the paper).
 
 Reconstructs and verifies the measurement-error correction used for annual
 membership scoring. Specification (verified against the published
-Appendix A5 statistics):
+Appendix A4 statistics):
 
   W  = diagonal covariance matrix.
        Entry d = mean over the 229 regions of the within-region variance
@@ -15,19 +15,19 @@ Appendix A5 statistics):
        p_k(s_it) proportional to pi_k * N(z_it; mu_k, Sigma_k + W),
        Sigma_k diagonal.
 
-  Period-level role label (D8): the role with the highest AVERAGE corrected
+  Period-level role label: the role with the highest AVERAGE corrected
   membership over the window (not the most frequent annual argmax).
 
 Verified reproductions (assertions below):
   mean max membership 0.76 / median 0.78 / >=0.80: 47% / <0.60: 51 regions
   boundary examples - Gyeongsan 0.339, Seogwipo 0.346, Yuseong 0.349,
-  Gwacheon 0.447 (Appendix Table A5).
+  Gwacheon 0.447 (Appendix Table A4).
 
 Inputs (same directory): panel_229_flows.csv, pop_229.csv, gmm_model.npz
 Output: memberships_corrected.csv (panel_code, year, role0..role5)
 
 Note: AGES contains the Korean age-band labels used as keys in the source
-CSVs (10se-ihah = age 10 and under, ..., 70dae-isang = 70 and over).
+CSVs ("10세이하" = ages 0-9, ..., "70대이상" = 70 and over).
 """
 import csv
 import numpy as np
@@ -79,7 +79,7 @@ def main():
         w.writerow(["panel_code","year"] + [f"role{j}" for j in range(P.shape[1])])
         for (c, y), p in zip(obs, P):
             w.writerow([c, y] + [f"{v:.4f}" for v in p])
-    # --- verification against published Appendix A5 statistics ---
+    # --- verification against published Appendix A4 statistics ---
     by = defaultdict(list)
     for (c, y), p in zip(obs, P): by[c].append(p)
     avg = {c: np.mean(v, axis=0) for c, v in by.items()}
@@ -90,7 +90,7 @@ def main():
     assert (mx < 0.60).sum() == 51, (mx < 0.60).sum()
     for code, val in [(47290, 0.339), (50130, 0.346), (30200, 0.349), (41290, 0.447)]:
         assert abs(avg[code].max() - val) < 0.0005, (code, avg[code].max())
-    print("VERIFIED: A5 statistics and boundary examples reproduced.")
+    print("VERIFIED: Appendix A4 statistics and boundary examples reproduced.")
     print("W diag:", np.round(W, 3))
 
 if __name__ == "__main__":

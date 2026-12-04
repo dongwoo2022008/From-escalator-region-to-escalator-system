@@ -5,7 +5,7 @@ per-year (panel municipality x single year of age x in/out) aggregate.
 Usage: python mdis_parse.py <year>   (auto-detects the yearly zip; newest wins on duplicates)
 
 Applies the harmonisation map (raw code -> panel code), drops Yeongi-gun (44730),
-and excludes within-municipality moves on the 229 geography (D1). Source records
+and excludes within-municipality moves on the 229 geography. Source records
 are EUC-KR encoded. Age labels are capped at 100.
 """
 import zipfile, glob, sys, csv, os
@@ -51,7 +51,7 @@ def run(year):
                 if a: ages.append(min(int(a),100))
             npers+=len(ages)
             if d is None or o is None: continue
-            if d==o: selfm+=len(ages); continue   # D1: within-municipality moves excluded
+            if d==o: selfm+=len(ages); continue   # within-municipality moves excluded
             for a in ages: IN[(d,a)]+=1; OUT[(o,a)]+=1
     out=os.path.join(CACHE,f"mdis_age_{year}.csv")
     with open(out,"w",newline="",encoding="utf-8-sig") as fo:

@@ -2,18 +2,20 @@
 Stage 2: functional-role measurement pipeline (standard specification).
 
 Specification:
-  D1  self-loops excluded on the 229 geography
-  D2  window 2006-2025
-  D6' feature = [net rate x8, turnover rate x8] = 16-vector, where
-      net(a) = (in-out)/P and turnover(a) = (in+out)/P for age band a
-  D7  the role space is calibrated ONCE on the 229 period-mean profiles with a
-      diagonal-covariance GMM, then every region-year is scored against the fixed
-      space to obtain membership probabilities. Pooling region-year rows for
-      calibration induces pseudo-replication (~18-20 serially dependent rows per
-      region) and makes likelihood criteria over-select; region means + full
-      covariance under-select; region means + diagonal covariance recover the
-      true K in a synthetic test (3/3 seeds, ARI 0.97/0.93). Period-wise
-      refitting is reserved for the robustness analysis only.
+  - Within-municipality moves are excluded on the 229 geography.
+  - Flows cover 2006-2025; rates and memberships cover 2008-2025, because the
+    population denominators begin in 2008 (4,118 region-years; Sejong from 2012).
+  - Feature = [net rate x8, turnover rate x8] = 16-vector, where
+    net(a) = (in-out)/P and turnover(a) = (in+out)/P for age band a.
+  - The role space is calibrated ONCE on the 229 period-mean profiles with a
+    diagonal-covariance GMM, then every region-year is scored against the fixed
+    space to obtain membership probabilities. Pooling region-year rows for
+    calibration induces pseudo-replication (about 18 serially dependent rows per
+    region) and makes likelihood criteria over-select; region means with
+    diagonal covariance recover the true K in the synthetic self-test below
+    (three seeds; ARI 0.97-0.98 on region means, 0.92-0.95 on annual rows).
+    Period-wise refitting is reserved for the robustness analysis
+    (code/supplementary/r1_robustness.py).
 
 Usage:
   python gmm_pipeline.py --selftest
@@ -27,7 +29,7 @@ from collections import defaultdict
 AGES = ["10세이하","10대","20대","30대","40대","50대","60대","70대이상"]  # <=9, 10s, 20s, ... 70+
 SEED = 20260716
 K_RANGE = range(3, 9)
-K_FIXED = 6  # fixed by the v1.2 protocol (stability + min component size >=10 + face validity).
+K_FIXED = 6  # fixed by the selection protocol (stability, minimum component size of ten, correspondence with archetypes; Appendix A3).
              # BIC is not usable on these data (monotone to the search boundary).
 COV = "diag"
 
@@ -38,7 +40,7 @@ def load_flows(path="panel_229_flows.csv"):
     return F
 
 def build_X(F, POP):
-    """D6': 16-vector [net rate x8, turnover rate x8] = [(in-out)/P, (in+out)/P]."""
+    """16-vector [net rate x8, turnover rate x8] = [(in-out)/P, (in+out)/P]."""
     obs, X = [], []
     for c, y in sorted({(c, y) for (c, y, a) in F}):
         net, to, ok = [], [], True
@@ -103,14 +105,15 @@ def fit_real(pop_path):
     F = load_flows()
     obs, X = build_X(F, POP)
     assert (X[:, 8:] <= 1.5).all() and (abs(X[:, :8]) <= 1.0).all(), "implausible rate cell - check denominators"
-    exp = 228*6 + 229*14
+    exp = 228*4 + 229*14   # 2008-2011 without Sejong, 2012-2025 with it
     print(f"observations {len(obs):,} / expected {exp:,}")
+    assert len(obs) == exp
     codes, Xm = region_means(obs, X)
     from sklearn.mixture import GaussianMixture
     from sklearn.preprocessing import StandardScaler
     sc = StandardScaler().fit(Xm)
     g = GaussianMixture(K_FIXED, covariance_type=COV, n_init=10, random_state=SEED).fit(sc.transform(Xm))
-    print(f"K={K_FIXED} (fixed by v1.2 protocol) calibrated")
+    print(f"K={K_FIXED} (fixed by the selection protocol) calibrated")
     P = g.predict_proba(sc.transform(X))
     with open("memberships.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

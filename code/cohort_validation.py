@@ -5,9 +5,9 @@ Stage 3 (aggregate benchmark): pseudo-cohort scan and placebo.
 - Test: within-region (demeaned) correlation across lags k=0..15. The escalator
   prediction is a minimum (most negative) near k=10.
 - Placebo: is k=10 significantly lower than other lags (lag ranking)?
-- Measure: MEI_age = (in_ext - out_ext) / (in_ext + out_ext); self-loops excluded (D1).
+- Measure: MEI_age = (in_ext - out_ext) / (in_ext + out_ext); self-loops excluded.
   NOTE: this aggregate design is the benchmark that FAILS (common regional cycle);
-  the microdata diagonal design (cohort_micro_boot.py) is the design of record.
+  the microdata diagonal design (cohort_micro_boot.py) is the one reported in the paper.
 """
 import csv, math
 from collections import defaultdict

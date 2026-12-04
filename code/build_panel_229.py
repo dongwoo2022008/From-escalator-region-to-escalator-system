@@ -1,7 +1,7 @@
 """
 Stage 1A: administrative-boundary harmonisation + 229-region panel construction.
 - Mapping: raw_code -> panel_code (many-to-one relabelling, no flow loss; exception:
-  Yeongi-gun 44730 dropped, decision D4).
+  Yeongi-gun 44730 dropped).
 - Output: sgg_harmonize_map.csv, panel_229_flows.csv
 - Assertions: (1) nodes = 228 (2006-11) / 229 (2012-); (2) flow totals preserved
   (with the dropped Yeongi-gun flow reported separately); (3) zero unmapped codes.
@@ -102,7 +102,7 @@ assert all(r[3] for r in report)
 with open("sgg_harmonize_map.csv","w",newline="",encoding="utf-8-sig") as f:
     w=csv.writer(f); w.writerow(["raw_code","panel_code","note"])
     for k in sorted(non_id): w.writerow([k, M[k], ""])
-    w.writerow([44730,"","DROP: Yeongi-gun (retained missing for Sejong 2006-11, D4)"])
+    w.writerow([44730,"","DROP: Yeongi-gun (predecessor county of Sejong; Sejong absent 2006-11)"])
 with open("panel_229_flows.csv","w",newline="",encoding="utf-8-sig") as f:
     w=csv.writer(f); w.writerow(["panel_code","year","age","in_ext","out_ext","self_flow"])
     w.writerows(sorted(rows))
